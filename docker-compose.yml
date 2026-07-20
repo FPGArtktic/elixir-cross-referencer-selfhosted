@@ -1,0 +1,26 @@
+services:
+  elixir:
+    build: .
+    image: ${ELIXIR_IMAGE:-USERNAME/elixir-cross-referencer:latest}
+    container_name: elixir
+    ports:
+      - "8080:80"
+    volumes:
+      - ./projects:/srv/elixir-data
+    restart: unless-stopped
+
+  # Re-indexes the projects already present in ./projects, once a day at 22:00.
+  # See indexer.sh. It does NOT use `index --all` (that would seed and download
+  # the whole built-in catalog: linux, llvm, qemu, ...). Set TZ to your timezone.
+  indexer:
+    image: ${ELIXIR_IMAGE:-USERNAME/elixir-cross-referencer:latest}
+    container_name: elixir-indexer
+    depends_on:
+      - elixir
+    environment:
+      TZ: ${TZ:-Europe/Warsaw}
+    volumes:
+      - ./projects:/srv/elixir-data
+      - ./indexer.sh:/indexer.sh:ro
+    entrypoint: ["/bin/sh", "/indexer.sh"]
+    restart: unless-stopped
